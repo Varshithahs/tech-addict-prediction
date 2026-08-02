@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Addiction Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* Navigation */
+        nav {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav ul {
+            list-style: none;
+            display: flex;
+            justify-content: center;
+            padding: 0;
+        }
+        nav li { margin: 0; }
+        nav button {
+            background: none;
+            border: none;
+            padding: 20px 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.3s;
+        }
+        nav button:hover {
+            color: #667eea;
+            background: #f0f0f0;
+        }
+        nav button.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            background: #f8f9ff;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .section {
+            display: none;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: #333; margin-bottom: 10px; font-size: 32px; }
+        h2 { color: #667eea; margin-bottom: 20px; font-size: 24px; }
+
+        /* HOME HERO SECTION – FULL SCREEN IMAGE */
+        .home-hero {
+            position: relative;
+            width: 100%;
+            height: 100vh;   /* Full screen */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+
+            background: url("/static/gadgetsimage.jpg") no-repeat center center/cover;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .home-hero::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);  /* dark overlay */
+            z-index: 1;
+        }
+        .home-hero-overlay {
+            position: relative;
+            z-index: 2;
+            color: white;
+            max-width: 800px;
+            padding: 30px;
+        }
+        .home-hero-overlay h1 {
+            font-size: 46px;
+            margin-bottom: 10px;
+        }
+        .home-hero-overlay h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        .home-hero-overlay p {
+            font-size: 17px;
+            margin-bottom: 30px;
+            color: #e6e6ff;
+        }
+        .home-hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Text Prediction */
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            min-height: 150px;
+            resize: vertical;
+        }
+        textarea:focus { outline: none; border-color: #667eea; }
+
+        button.predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        button.predict-btn:hover { transform: scale(1.05); }
+        button.predict-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Questionnaire */
+        .question {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+        .question label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .question label span.required {
+            color: #e74c3c;
+            margin-left: 4px;
+        }
+        .question input,
+        .question select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .question input:focus,
+        .question select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Results */
+        .result {
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            animation: slideUp 0.5s;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-level {
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+        .result-level.severe        { color: #e74c3c; }
+        .result-level.high          { color: #e67e22; }
+        .result-level.moderate      { color: #f39c12; }
+        .result-level.low           { color: #3498db; }
+        .result-level.no-addiction  { color: #27ae60; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #777;
+            margin-top: 5px;
+        }
+
+        .suggestions {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .suggestions h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .suggestions ul { list-style: none; }
+        .suggestions li {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+        }
+
+        /* About Section */
+        .about-content { line-height: 1.8; color: #555; }
+        .about-content h3 { color: #667eea; margin: 25px 0 15px; }
+        .about-content ul { margin-left: 20px; }
+        .about-content li { margin: 10px 0; }
+
+        /* Accuracy */
+        .accuracy-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .accuracy-value {
+            font-size: 64px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .model-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        .model-card {
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        .model-card h3 { color: #667eea; margin-bottom: 15px; }
+        .model-card .percentage {
+            font-size: 48px;
+            font-weight: bold;
+            color: #27ae60;
+            margin: 15px 0;
+        }
+
+        /* Accuracy images – VERTICAL LAYOUT */
+        .accuracy-images {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .accuracy-panel {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 15px;
+        }
+        .accuracy-panel h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .accuracy-panel img {
+            width: 100%;
+            border-radius: 12px;
+            background: white;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><button class="nav-btn active" onclick="showSection('home')">Home</button></li>
+            <li><button class="nav-btn" onclick="showSection('text-prediction')">Text Prediction</button></li>
+            <li><button class="nav-btn" onclick="showSection('questionnaire')">Questionnaire</button></li>
+            <li><button class="nav-btn" onclick="showSection('accuracy')">Accuracy</button></li>
+            <li><button class="nav-btn" onclick="showSection('about')">About</button></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+
+        <!-- HOME SECTION -->
+        <div id="home" class="section active">
+            <center>
+                <h1>📱 Tech Addiction Predictor</h1></center>
+
+            <div class="home-hero">
+                <div class="home-hero-overlay">
+                    
+                    <h2>Take a 3 minutes test to predict gadgets addiction</h2>
+
+                    <p>
+                        Analyze your mobile and technology usage using AI-powered prediction.
+                        Get your addiction level from <strong>No Addiction</strong> to
+                        <strong>Severe</strong> with confidence and personalized guidance.
+                    </p>
+
+                    <div class="home-hero-buttons">
+                        <button class="predict-btn" onclick="showSection('text-prediction')">
+                            Start Text Test
+                        </button>
+                        <button class="predict-btn" onclick="showSection('questionnaire')">
+                            Start 3-Min Questionnaire
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TEXT PREDICTION SECTION -->
+        <div id="text-prediction" class="section">
+            <h1>📝 Text-Based Prediction</h1>
+            <p style="color: #777; margin-bottom: 20px;">
+                Describe your technology usage behavior in natural language.
+            </p>
+
+            <textarea id="text-input" placeholder="Example: I use my smartphone around 6-7 hours daily. I feel discomfort in my eyes and cannot concentrate on my studies. I avoid outdoor activities and feel anxious without my phone."></textarea>
+
+            <button class="predict-btn" onclick="predictText()">Analyze Behavior</button>
+
+            <div id="text-result"></div>
+        </div>
+
+        <!-- QUESTIONNAIRE SECTION -->
+        <div id="questionnaire" class="section">
+            <h1>📋 Questionnaire Assessment</h1>
+            <p style="color: #777; margin-bottom: 20px;">Answer all 15 questions (required) for comprehensive analysis</p>
+
+            <div class="question">
+                <label>1. How many hours do you use smartphone/devices daily?<span class="required">*</span></label>
+                <input type="number" id="q1" min="0" max="24" placeholder="Enter hours">
+            </div>
+
+            <div class="question">
+                <label>2. Do you experience eye strain or irritation?<span class="required">*</span></label>
+                <select id="q2">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Frequently">Frequently</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>3. How many hours do u sleep?<span class="required">*</span></label>
+                <input type="number" id="q3" min="0" max="24" placeholder="Enter hours">
+            </div>
+
+            <div class="question">
+                <label>4. Do you avoid outdoor activities due to device usage?<span class="required">*</span></label>
+                <select id="q4">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Often">Often</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>5. How is your academic/work performance?<span class="required">*</span></label>
+                <select id="q5">
+                    <option value="">Select</option>
+                    <option value="Excellent">Excellent</option>
+                    <option value="Good">Good</option>
+                    <option value="Declining">Declining</option>
+                    <option value="Poor">Poor</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>6. Do you experience headaches?<span class="required">*</span></label>
+                <select id="q6">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Frequently">Frequently</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>7. Do you feel anxious without your phone?<span class="required">*</span></label>
+                <select id="q7">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Frequently">Frequently</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>8. How often do you check your phone?<span class="required">*</span></label>
+                <select id="q8">
+                    <option value="">Select</option>
+                    <option value="Few times">Few times daily</option>
+                    <option value="Hourly">Every hour</option>
+                    <option value="Every 30min">Every 30 minutes</option>
+                    <option value="Every 10min">Every 10 minutes</option>
+                    <option value="Constantly">Constantly</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>9. Do you use phone while eating?<span class="required">*</span></label>
+                <select id="q9">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Often">Often</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>10. How much time do you spend on social media daily?<span class="required">*</span></label>
+                <input type="number" id="q10" min="0" max="24" placeholder="Enter hours">
+            </div>
+
+            <div class="question">
+                <label>11. Do you have neck or back pain?<span class="required">*</span></label>
+                <select id="q11">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Frequently">Frequently</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>12. Can you go a day without your phone?<span class="required">*</span></label>
+                <select id="q12">
+                    <option value="">Select</option>
+                    <option value="Easily">Easily</option>
+                    <option value="With difficulty">With difficulty</option>
+                    <option value="Very difficult">Very difficult</option>
+                    <option value="Impossible">Impossible</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>13. Do you feel your productivity has decreased?<span class="required">*</span></label>
+                <select id="q13">
+                    <option value="">Select</option>
+                    <option value="No">No</option>
+                    <option value="Slightly">Slightly</option>
+                    <option value="Moderately">Moderately</option>
+                    <option value="Significantly">Significantly</option>
+                    <option value="Severely">Severely</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>14. How is your social life?<span class="required">*</span></label>
+                <select id="q14">
+                    <option value="">Select</option>
+                    <option value="Very active">Very active</option>
+                    <option value="Active">Active</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Limited">Limited</option>
+                    <option value="Isolated">Isolated</option>
+                </select>
+            </div>
+
+            <div class="question">
+                <label>15. Do you use phone before sleeping?<span class="required">*</span></label>
+                <select id="q15">
+                    <option value="">Select</option>
+                    <option value="Never">Never</option>
+                    <option value="Sometimes">Sometimes</option>
+                    <option value="Usually">Usually</option>
+                    <option value="Always">Always</option>
+                </select>
+            </div>
+
+            <button class="predict-btn" onclick="predictQuestionnaire()">Submit & Analyze</button>
+
+            <div id="questionnaire-result"></div>
+        </div>
+
+        <!-- ACCURACY SECTION -->
+        <div id="accuracy" class="section">
+            <h1>🎯 Model Accuracy</h1>
+
+            <div class="accuracy-box">
+                <h2 style="color: white;">Overall System Accuracy</h2>
+                <div class="accuracy-value" id="overall-accuracy">%</div>
+                <p>Based on trained text and questionnaire models</p>
+            </div>
+
+            <div class="model-card">
+    <h3>📝 Text-Based Model</h3>
+    <div class="percentage" id="text-accuracy">100%</div>
+    <p>Multi-Feature Text Analysis</p>
+    <p style="margin-top: 15px; color: #777;">
+        Uses <strong>DistilBERT  deep learning model</strong> combined with
+        <strong>behavioral feature extraction</strong> 
+        The model analyzes screen time, physical health, sleep patterns,
+        emotional state, academic performance, and social behavior from
+        a single natural language description.
+    </p>
+
+
+                <div class="model-card">
+                    <h3>📋 Questionnaire Model</h3>
+                    <div class="percentage" id="quest-accuracy">100%</div>
+                    <p>Structured Assessment</p>
+                    <p style="margin-top: 15px; color: #777;">
+                        Uses 15-question assessment with Random Forest classifier and ordinal feature encoding.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Confusion matrix + feature importance images – vertical -->
+            <div class="accuracy-images">
+                <div class="accuracy-panel">
+                    <h3>Text Model Confusion Matrix</h3>
+                    <img src="/static/confusion_matrix_100_percent.png" alt="Text Model Confusion Matrix">
+                </div>
+                <div class="accuracy-panel">
+                    <h3>Text Model Top Features</h3>
+                    <img src="/static/download.png" alt="text model features extraction">
+                </div>
+                
+                <div class="accuracy-panel">
+                    <h3>Questionnaire Model Confusion Matrix</h3>
+                    <img src="/static/questionnaire_confusion_matrix.png" alt="Questionnaire Confusion Matrix">
+                </div>
+                <div class="accuracy-panel">
+                    <h3>Questionnaire Model Top Features</h3>
+                    <img src="/static/questionnaire_feature_importance.png" alt="Questionnaire Feature Importance">
+                </div>
+            </div>
+        </div>
+</div>
+        <!-- ABOUT SECTION -->
+<div id="about" class="section">
+    <h1>ℹ️ About This Project</h1>
+
+    <div class="about-content">
+
+        <p>
+            The <strong>Tech Addiction Predictor</strong> is an AI-based system designed to
+            analyze an individual’s technology usage behavior and estimate their level of
+            gadget addiction. The system uses two independent predictive approaches:
+            a <strong>Text-Based Behavioral Model</strong> and a
+            <strong>Questionnaire-Based Assessment Model</strong>.
+            Both models are trained on real-world behavioral patterns and evaluated using
+            standard machine learning metrics.
+        </p>
+
+        <h3>1. Objective of the System</h3>
+        <p>
+            The primary objective of this project is to identify unhealthy patterns of
+            technology usage by considering not only screen time, but also mental health,
+            physical symptoms, sleep behavior, academic or work performance, social interaction,
+            and emotional dependency. This ensures that individuals who use technology heavily
+            for productive purposes are not incorrectly classified as addicted.
+        </p>
+
+        <h3>2. Text-Based Addiction Prediction Model</h3>
+<p>
+    The text-based model uses a fine-tuned <strong>DistilBERT transformer</strong> that allows users to describe their technology usage in natural language. Unlike traditional methods, DistilBERT captures <strong>contextual meaning</strong> and understands the emotional and behavioral nuances behind user descriptions.
+</p>
+
+<ul>
+    <li>
+        <strong>Input:</strong> Free-text description of daily gadget usage habits (e.g., "I use phone 6 hours daily, eye strain, sleep only 3 hours").
+    </li>
+    <li>
+        <strong>Model Architecture:</strong> 
+        <ul>
+            <li><strong>DistilBERT-base-uncased</strong> (66M parameters, bidirectional transformer)</li>
+            <li>Fine-tuned classification head for 5 addiction levels</li>
+            <li>Trained end-to-end on 17K+ labeled samples</li>
+        </ul>
+    </li>
+    <li>
+        <strong>Feature Extraction:</strong> Automatic contextual understanding (no manual engineering):
+        <ul>
+            <li>Screen time intensity ("all day", "6-7 hours", "10+ hours")</li>
+            <li>Sleep disturbance ("can't sleep", "3 hours only", "sleepless")</li>
+            <li>Physical symptoms ("eye strain", "headaches", "neck pain")</li>
+            <li>Academic/work impact ("grades dropping", "can't focus")</li>
+            <li>Social withdrawal ("avoid friends", "isolated")</li>
+            <li>Emotional dependency ("panic without phone", "anxious")</li>
+            <li>Productive use ("coding", "study", "work")</li>
+        </ul>
+    </li>
+    <li>
+        <strong>Processing Pipeline:</strong>
+        <ul>
+            <li>Tokenization (max 256 tokens)</li>
+            <li>Contextual embeddings (bidirectional attention)</li>
+            <li>Softmax classification (5 classes)</li>
+            <li>Confidence scoring from class probabilities</li>
+        </ul>
+    </li>
+    <li>
+        <strong>Model Used:</strong> <strong>Fine-tuned DistilBERTForSequenceClassification</strong>
+        <ul>
+            <li>Training: 4 epochs, batch_size=16, learning_rate=2e-5</li>
+            <li>Validation: 95%+ accuracy across all 5 severity levels</li>
+            <li>Hardware: GPU (Colab T4), 8 minutes training time</li>
+        </ul>
+    </li>
+    <li>
+        <strong>Output:</strong> Addiction level (<em>No Addiction, Low, Moderate, High, Severe</em>) with:
+        <ul>
+            <li>Confidence score (softmax probability × 100)</li>
+            <li>All-class probabilities breakdown</li>
+            <li>Personalized behavioral recommendations</li>
+        </ul>
+    </li>
+    <li>
+        <strong>Advantages over TF-IDF:</strong>
+        <ul>
+            <li>Understands context ("scrolling all night" vs "coding all night")</li>
+            <li>Handles paraphrases and synonyms automatically</li>
+            <li>Code-mixed language support (Hindi-English)</li>
+            <li>No manual feature engineering required</li>
+        </ul>
+    </li>
+</ul>
+
+        <h3>3. Questionnaire-Based Addiction Prediction Model</h3>
+        <p>
+            The questionnaire-based model provides a structured and objective evaluation
+            through a fixed set of behavioral questions. This model complements the text-based
+            approach by reducing ambiguity and capturing precise user responses.
+        </p>
+
+        <ul>
+            <li>
+                <strong>Input:</strong> A 15-question assessment covering:
+                <ul>
+                    <li>Daily screen time and social media usage</li>
+                    <li>Eye strain, headaches, and physical discomfort</li>
+                    <li>Sleep quality and phone usage before sleep</li>
+                    <li>Academic or work performance</li>
+                    <li>Productivity and motivation changes</li>
+                    <li>Social life and family interaction</li>
+                    <li>Anxiety or discomfort without phone access</li>
+                </ul>
+            </li>
+            <li>
+                <strong>Data Encoding:</strong> Ordinal encoding is applied to convert
+                qualitative responses (e.g., Never → Always) into numerical values.
+            </li>
+            <li>
+                <strong>Model Used:</strong> Random Forest Classifier with hyperparameter tuning
+                using GridSearchCV for optimal performance.
+            </li>
+            <li>
+                <strong>Output:</strong> Addiction level prediction with confidence score
+                and behavior-specific suggestions.
+            </li>
+        </ul>
+
+        <h3>4. Model Evaluation and Accuracy</h3>
+        <p>
+            Both models are evaluated using separate training and testing datasets with
+            stratified sampling to avoid class imbalance. Performance is measured using:
+        </p>
+
+        <ul>
+            <li>Overall accuracy</li>
+            <li>Precision, recall, and F1-score</li>
+            <li>Confusion matrix visualization</li>
+            <li>Feature importance analysis</li>
+        </ul>
+
+        <p>
+            The achieved accuracy reflects realistic human behavior, allowing minor overlap
+            between addiction levels, which is expected in real-world psychological data.
+        </p>
+
+        <h3>5. System Architecture</h3>
+        <ul>
+            <li><strong>Frontend:</strong> HTML, CSS, and JavaScript for user interaction</li>
+            <li><strong>Backend:</strong> Flask framework for handling requests and predictions</li>
+            <li><strong>Models:</strong> Scikit-learn based machine learning pipelines</li>
+            <li><strong>Visualization:</strong> Confusion matrices and feature importance plots</li>
+        </ul>
+
+        <h3>6. Disclaimer</h3>
+        <p>
+            This application is developed for academic and awareness purposes only.
+            It is not intended to replace professional medical or psychological diagnosis.
+            Users experiencing serious health or behavioral issues should seek expert help.
+        </p>
+
+    </div>
+</div>
+
+    <script>
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Remove active from all nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected section
+            const sec = document.getElementById(sectionId);
+            if (sec) sec.classList.add('active');
+
+            // Activate nav button that was clicked
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+
+            // Load accuracy data if accuracy section
+            if (sectionId === 'accuracy') {
+                loadAccuracy();
+            }
+        }
+
+        async function predictText() {
+            const text = document.getElementById('text-input').value;
+
+            if (!text.trim()) {
+                alert('Please enter a description');
+                return;
+            }
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch('/predict_text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                const result = await response.json();
+                displayResult('text-result', result);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Analyze Behavior';
+            }
+        }
+
+        async function predictQuestionnaire() {
+            const data = {
+                screen_time_hours: parseInt(document.getElementById('q1').value) || 0,
+                eye_strain: document.getElementById('q2').value,
+                sleep_quality:  parseFloat(document.getElementById('q3').value) || 0,
+                avoid_activities: document.getElementById('q4').value,
+                academic_performance: document.getElementById('q5').value,
+                headaches: document.getElementById('q6').value,
+                anxiety_without_phone: document.getElementById('q7').value,
+                check_frequency: document.getElementById('q8').value,
+                use_while_eating: document.getElementById('q9').value,
+                social_media_hours: parseInt(document.getElementById('q10').value) || 0,
+                neck_back_pain: document.getElementById('q11').value,
+                can_go_without_phone: document.getElementById('q12').value,
+                productivity_decreased: document.getElementById('q13').value,
+                social_life: document.getElementById('q14').value,
+                use_before_sleeping: document.getElementById('q15').value
+            };
+
+            // Required validation – all questions must be answered
+            const unanswered = Object.values(data).filter(v => v === "" || v === null || v === undefined).length;
+            if (unanswered > 0) {
+                alert(`Please answer all 15 questions. (${unanswered} question(s) missing)`);
+                return;
+            }
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch('/predict_questionnaire', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                displayResult('questionnaire-result', result);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit & Analyze';
+            }
+        }
+
+        function displayResult(elementId, result) {
+            const levelClass = result.level.toLowerCase().replace(' ', '-');
+
+            let html = `
+                <div class="result">
+                    <div class="result-level ${levelClass}">
+                        ${result.level}
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-value">${result.confidence.toFixed(1)}%</div>
+                            <div class="stat-label">Confidence</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">${result.score}/4</div>
+                            <div class="stat-label">Severity Score</div>
+                        </div>
+                    </div>
+
+                    <div class="suggestions">
+                        <h3>💡 Personalized Recommendations</h3>
+                        <ul>
+            `;
+
+            if (Array.isArray(result.suggestions)) {
+                result.suggestions.forEach(suggestion => {
+                    html += `<li>${suggestion}</li>`;
+                });
+            }
+
+            html += `
+                        </ul>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        async function loadAccuracy() {
+            try {
+                const response = await fetch('/accuracy');
+                const data = await response.json();
+
+                document.getElementById('text-accuracy').textContent =
+                    data.text_model.toFixed(1) + '%';
+                document.getElementById('quest-accuracy').textContent =
+                    data.questionnaire_model.toFixed(1) + '%';
+
+                const overall = (data.text_model + data.questionnaire_model) / 2;
+                document.getElementById('overall-accuracy').textContent =
+                    overall.toFixed(1) + '%';
+            } catch (error) {
+                console.error('Error loading accuracy:', error);
+            }
+        }
+    </script>
+</body>
+</html>
