@@ -1,0 +1,6 @@
+Flask
+Pandas
+numpy
+scikit-learn
+transformers
+torch
